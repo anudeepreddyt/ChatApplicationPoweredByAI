@@ -11,7 +11,9 @@ import com.example.ChatApplicationPowderedByAI.Entites.UserEntity;
 import com.example.ChatApplicationPowderedByAI.Repository.ConversationRepository;
 import com.example.ChatApplicationPowderedByAI.Repository.MessageRepository;
 import com.example.ChatApplicationPowderedByAI.Repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ import java.util.Collections;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class ChatAIService {
 
     @Autowired
@@ -30,7 +33,7 @@ public class ChatAIService {
     @Autowired
     private  MessageRepository messageRepository;
     @Autowired
-    private  AiClientService aiClientService;
+    private  AiChatService aiChatService;
 
     // 1. Create a new conversation
     public ConversationResponseDTO createConversation(CreateConversationRequestDTO request, String username) {
@@ -109,7 +112,7 @@ public class ChatAIService {
         );
 
         // Call AI model
-        String aiReplyText = aiClientService.generateResponse(systemPrompt, recentHistory, content);
+        String aiReplyText = aiChatService.generateResponse(systemPrompt, recentHistory, content);
 
         // Save AI's response
         MessageEntity aiMessage = MessageEntity.builder()
@@ -167,4 +170,4 @@ public class ChatAIService {
         );
     }
 }
-}
+

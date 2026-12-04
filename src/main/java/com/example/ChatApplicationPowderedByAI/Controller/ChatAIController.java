@@ -6,6 +6,7 @@ import com.example.ChatApplicationPowderedByAI.DTO.MessageResponseDTO;
 import com.example.ChatApplicationPowderedByAI.DTO.SendMessageRequestDTO;
 import com.example.ChatApplicationPowderedByAI.Service.ChatAIService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +16,8 @@ import java.security.Principal;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/conversations")
+@RequiredArgsConstructor
 public class ChatAIController {
 
     @Autowired
