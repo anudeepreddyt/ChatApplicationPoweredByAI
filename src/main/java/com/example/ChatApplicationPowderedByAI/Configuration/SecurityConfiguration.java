@@ -78,6 +78,7 @@ public class SecurityConfiguration {
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
                 "http://localhost:3000"
+                ,"https://chatapplicationpoweredbyai-frontend.onrender.com"
         ));
 
         configuration.setAllowedMethods(List.of(
