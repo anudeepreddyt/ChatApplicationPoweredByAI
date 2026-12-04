@@ -32,12 +32,15 @@ public class ConversationEntity {
     private LocalDateTime createdAt;
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
     @Enumerated(value = EnumType.STRING)
     @Builder.Default
     private Category category=Category.CASUAL;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id",nullable = false)
     private UserEntity userEntity;
+    
     @Builder.Default
     private String title="New Chat";
 }
