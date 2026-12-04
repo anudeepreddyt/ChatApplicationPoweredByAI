@@ -2,6 +2,7 @@ package com.example.ChatApplicationPowderedByAI.Service;
 
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class JWTService {
@@ -35,8 +37,14 @@ public class JWTService {
             Date now=new Date();
             Date expiry=new Date(now.getTime()+expiration);
 
-            return Jwts.builder().claims(claims).signWith(key, SignatureAlgorithm.HS256)
-                    .subject(username).issuedAt(now).expiration(expiry).compact();
+            return Jwts.builder()
+                    .claims(claims)
+                    .id(UUID.randomUUID().toString())
+                    .subject(username)
+                    .issuedAt(now)
+                    .expiration(expiry)
+                    .signWith(key, SignatureAlgorithm.HS256)
+                    .compact();
         }
 
         public Claims extractAllDetails(String token){
@@ -56,13 +64,19 @@ public class JWTService {
         return getExpiration(token).before(new Date());
     }
 
-    public boolean isValid(String token, UserDetails userDetails){
-        final String username=extractUsername(token);
-        if (username.equals(userDetails.getUsername())){
-            return true;
-        }
-        else
+    public boolean isValid(String token, UserDetails userDetails) {
+        try {
+            String username = extractUsername(token);
+
+            return username != null
+                    && username.equals(userDetails.getUsername())
+                    && !isExpired(token)
+                    && userDetails.isEnabled()
+                    && userDetails.isAccountNonLocked();
+
+        } catch (JwtException | IllegalArgumentException e) {
             return false;
+        }
     }
 
 }

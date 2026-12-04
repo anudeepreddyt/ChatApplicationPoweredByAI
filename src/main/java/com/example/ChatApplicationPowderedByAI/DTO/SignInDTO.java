@@ -1,5 +1,6 @@
 package com.example.ChatApplicationPowderedByAI.DTO;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -11,8 +12,17 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SignInDTO {
 
-    @Pattern(regexp = "^[a-zA-Z0-9_]{3,10}$")
+    @NotBlank(message = "Username is required")
+    @Pattern(
+            regexp = "^[a-zA-Z0-9_]{3,10}$",
+            message = "Invalid username"
+    )
     private String username;
-    @Size(min = 5,max = 10)
+
+    @NotBlank(message = "Password is required")
+    @Size(
+            max = 64,
+            message = "Password cannot exceed 64 characters"
+    )
     private String password;
 }

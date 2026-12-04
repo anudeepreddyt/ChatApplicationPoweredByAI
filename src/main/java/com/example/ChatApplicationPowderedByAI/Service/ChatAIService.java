@@ -17,6 +17,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -204,12 +205,23 @@ public class ChatAIService {
 
         // 2. Stream AI chunks live & collect the full reply
         StringBuilder fullReply = new StringBuilder();
-        aiChatService.streamResponse(systemPrompt, recentHistory, content)
+        aiChatService.streamResponse(
+                        systemPrompt,
+                        recentHistory,
+                        content
+                )
+                .timeout(Duration.ofSeconds(60))
                 .doOnNext(chunk -> {
                     fullReply.append(chunk);
                     onChunk.accept(chunk);
                 })
-                .blockLast();
+                .blockLast(Duration.ofMinutes(3));
+
+        if (fullReply.toString().isBlank()) {
+            throw new IllegalStateException(
+                    "AI returned an empty response"
+            );
+        }
 
         // 3. Save complete AI reply to PostgreSQL
         messageRepository.save(MessageEntity.builder()

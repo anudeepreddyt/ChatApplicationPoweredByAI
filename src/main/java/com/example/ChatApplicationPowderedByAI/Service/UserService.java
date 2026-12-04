@@ -2,6 +2,7 @@ package com.example.ChatApplicationPowderedByAI.Service;
 
 import com.example.ChatApplicationPowderedByAI.DTO.DisplayRegisterUserDTO;
 import com.example.ChatApplicationPowderedByAI.DTO.SignInDTO;
+import com.example.ChatApplicationPowderedByAI.DTO.UserProfileDTO;
 import com.example.ChatApplicationPowderedByAI.DTO.UserRegisterDTO;
 import com.example.ChatApplicationPowderedByAI.Entites.BlockedTokensEntity;
 import com.example.ChatApplicationPowderedByAI.Entites.UserEntity;
@@ -89,5 +90,22 @@ public class UserService {
 
         }
         return "Logged out successfully";
+    }
+
+    public UserProfileDTO getProfile(String username) {
+
+        UserEntity user = userRepository
+                .findByUsername(username)
+                .orElseThrow(() ->
+                        new CommonException("User not found")
+                );
+
+        return new UserProfileDTO(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getChatBotName(),
+                user.getCreatedAt()
+        );
     }
 }

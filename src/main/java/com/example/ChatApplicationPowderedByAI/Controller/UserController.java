@@ -2,6 +2,7 @@ package com.example.ChatApplicationPowderedByAI.Controller;
 
 import com.example.ChatApplicationPowderedByAI.DTO.DisplayRegisterUserDTO;
 import com.example.ChatApplicationPowderedByAI.DTO.SignInDTO;
+import com.example.ChatApplicationPowderedByAI.DTO.UserProfileDTO;
 import com.example.ChatApplicationPowderedByAI.DTO.UserRegisterDTO;
 import com.example.ChatApplicationPowderedByAI.Service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,5 +43,14 @@ public class UserController {
         return ResponseEntity.ok(userService.signOut(authHeader));
     }
 
+    @GetMapping("/profile")
+    @Operation(summary = "Get authenticated user profile")
+    public ResponseEntity<UserProfileDTO> getProfile(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                userService.getProfile(authentication.getName())
+        );
+    }
 
 }

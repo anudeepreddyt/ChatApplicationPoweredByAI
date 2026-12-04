@@ -3,6 +3,7 @@ package com.example.ChatApplicationPowderedByAI.Filter;
 import com.example.ChatApplicationPowderedByAI.Repository.BlockedTokenRepository;
 import com.example.ChatApplicationPowderedByAI.Service.JWTService;
 import com.example.ChatApplicationPowderedByAI.Service.MyUserDetailsService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -27,29 +29,81 @@ public class JWTFilter extends OncePerRequestFilter {
     @Autowired
     private BlockedTokenRepository blockedTokenRepository;
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        String token=null;
-        String username=null;
-        String authHeader=request.getHeader("Authorization");
-        if (authHeader!=null && authHeader.startsWith("Bearer "))
-        {
-             token=authHeader.substring(7);
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
-             if (blockedTokenRepository.existsByToken(token)){
-                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                 response.getWriter().write("Token has been invalidated. Please sign in again.");
-                 return;
-             }
+        String authHeader = request.getHeader("Authorization");
 
-             username=jwtService.extractUsername(token);
+        if (authHeader == null ||
+                !authHeader.startsWith("Bearer ")) {
+
+            filterChain.doFilter(request, response);
+            return;
         }
 
-        if (username!=null && SecurityContextHolder.getContext().getAuthentication()==null){
-            UserDetails userDetails=myUserDetailsService.loadUserByUsername(username);
-            UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken=new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
-            usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+        String token = authHeader.substring(7);
+
+        try {
+
+            if (blockedTokenRepository.existsByToken(token)) {
+                sendUnauthorized(response);
+                return;
+            }
+
+            String username = jwtService.extractUsername(token);
+
+            if (username != null &&
+                    SecurityContextHolder.getContext()
+                            .getAuthentication() == null) {
+
+                UserDetails userDetails =
+                        myUserDetailsService.loadUserByUsername(username);
+
+                if (!jwtService.isValid(token, userDetails)) {
+                    sendUnauthorized(response);
+                    return;
+                }
+
+                UsernamePasswordAuthenticationToken authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                userDetails,
+                                null,
+                                userDetails.getAuthorities()
+                        );
+
+                authentication.setDetails(
+                        new WebAuthenticationDetailsSource()
+                                .buildDetails(request)
+                );
+
+                SecurityContextHolder.getContext()
+                        .setAuthentication(authentication);
+            }
+
+        } catch (JwtException |
+                 IllegalArgumentException |
+                 UsernameNotFoundException e) {
+
+            sendUnauthorized(response);
+            return;
         }
-        filterChain.doFilter(request,response);
+
+        filterChain.doFilter(request, response);
+    }
+
+    private void sendUnauthorized(HttpServletResponse response)
+            throws IOException {
+
+        SecurityContextHolder.clearContext();
+
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+
+        response.getWriter().write(
+                "{\"message\":\"Invalid or expired session. Please sign in again.\"}"
+        );
     }
 }
