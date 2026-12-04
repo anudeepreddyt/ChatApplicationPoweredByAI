@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -168,6 +169,57 @@ public class ChatAIService {
                 m.getContent(),
                 m.getCreatedAt()
         );
+    }
+
+    // Add import: import java.util.function.Consumer;
+
+    @Transactional
+    public void streamMessage(Integer conversationId, String content, String username, Consumer<String> onChunk) {
+        UserEntity user = getUserByUsername(username);
+        ConversationEntity conversation = getOwnedConversation(conversationId, user.getId());
+
+        List<MessageEntity> recentHistory = new ArrayList<>(
+                messageRepository.findTop10ByConversationEntityIdOrderByCreatedAtDesc(conversationId)
+        );
+        Collections.reverse(recentHistory);
+
+        // 1. Save user message
+        messageRepository.save(MessageEntity.builder()
+                .conversationEntity(conversation)
+                .sender(Sender.USER)
+                .content(content)
+                .build());
+
+        if ("New Chat".equals(conversation.getTitle())) {
+            String autoTitle = content.length() > 40 ? content.substring(0, 40) + "..." : content;
+            conversation.setTitle(autoTitle);
+        }
+
+        String botName = user.getChatBotName() != null ? user.getChatBotName() : "AI Assistant";
+        String systemPrompt = String.format(
+                "You are %s. Respond in a %s tone. Be helpful, clear, and concise.",
+                botName,
+                conversation.getCategory().name().toLowerCase()
+        );
+
+        // 2. Stream AI chunks live & collect the full reply
+        StringBuilder fullReply = new StringBuilder();
+        aiChatService.streamResponse(systemPrompt, recentHistory, content)
+                .doOnNext(chunk -> {
+                    fullReply.append(chunk);
+                    onChunk.accept(chunk);
+                })
+                .blockLast();
+
+        // 3. Save complete AI reply to PostgreSQL
+        messageRepository.save(MessageEntity.builder()
+                .conversationEntity(conversation)
+                .sender(Sender.AI)
+                .content(fullReply.toString())
+                .build());
+
+        conversation.setUpdatedAt(LocalDateTime.now());
+        conversationRepository.save(conversation);
     }
 }
 
